@@ -21,7 +21,8 @@ const DESTINO_ABI = [
 
 // MinimalForwarder ABI
 const MINIMAL_FORWARDER_ABI = [
-  "function execute((address from, address to, uint256 value, uint256 gas, uint256 nonce, bytes data) req, bytes signature) external payable"
+  "function execute((address from, address to, uint256 value, uint256 gas, uint256 nonce, bytes data) req, bytes signature) external payable",
+  "function getNonce(address from) external view returns (uint256)"
 ];
 
 class SimpleMetaDemo {
@@ -62,7 +63,8 @@ class SimpleMetaDemo {
     
     // Step 1: Create ForwardRequest
     console.log('\n📤 Step 1: Creating ForwardRequest');
-    const nonce = 0; // Start with nonce 0
+    const nonce = await this.forwarder.getNonce(this.user.address);
+    console.log(`   📊 Current nonce for user: ${nonce}`);
     const depositCalldata = this.destino.interface.encodeFunctionData("deposit");
     
     const forwardRequest = {
@@ -87,7 +89,7 @@ class SimpleMetaDemo {
       name: "MinimalForwarder",
       version: "1",
       chainId: 31337,
-      verifyingContract: this.forwarder.target
+      verifyingContract: await this.forwarder.getAddress()
     };
     
     const types = {
@@ -112,7 +114,8 @@ class SimpleMetaDemo {
     console.log('   📝 Destino receives call as if from user');
     
     try {
-      const executeTx = await this.forwarder.connect(relayer).execute(forwardRequest, signature, {
+      const forwarderWithRelayer = this.forwarder.connect(relayer) as any;
+      const executeTx = await forwarderWithRelayer.execute(forwardRequest, signature, {
         value: depositAmount
       });
       
